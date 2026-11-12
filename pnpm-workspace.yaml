@@ -1,0 +1,6 @@
+nodeLinker: hoisted
+
+onlyBuiltDependencies:
+    - esbuild
+    - sharp
+    - '@tailwindcss/oxide'
