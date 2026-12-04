@@ -3,10 +3,10 @@
 A focused workspace for managing job applications, recruitment pipelines, interviews,
 and recruiter contacts.
 
-**Status:** Milestone 1 acceptance is complete. The production build, all six
-browser tests, staged-file hook validation, and lockfile review passed on resumption.
-Core lint, formatting, type checks, and six unit tests passed previously. See the
-[Milestone 1 record](docs/milestones/milestone-1.md) for evidence and scope.
+**Status:** Milestone 2 implementation and technical validation are complete.
+Final mentor review and approval are pending. See the
+[Milestone 2 record](docs/milestones/milestone-2.md) for verification and the
+[Milestone 1 record](docs/milestones/milestone-1.md) for the project foundation.
 
 ## Development
 
@@ -95,3 +95,19 @@ The example uses an explicit user UUID to list up to ten active applications wit
 their companies and interviews. It runs from the terminal and does not authenticate
 the caller. The lazy client under `src/server/db` reads the runtime `DATABASE_URL`.
 Prisma CLI migration commands can use the separate `DIRECT_URL`.
+
+### Database integration tests
+
+Start the dedicated PostgreSQL test container before running the suite.
+
+```sh
+pnpm db:test:start
+pnpm test:integration
+pnpm db:test:stop
+```
+
+`test:integration` runs `db:test:prepare`, which verifies the test database and
+role, applies the existing migrations, and checks migration status. Set
+`TEST_DATABASE_URL` in `.env` to the published test endpoint on `127.0.0.1:5434`.
+The suite uses its own fixtures and requires only the test container. The unit
+suite, `pnpm test:run`, works without PostgreSQL.
