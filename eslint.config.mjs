@@ -14,6 +14,7 @@ export default defineConfig([
         },
     },
     globalIgnores([
+        'src/generated/prisma/**',
         'node_modules.incomplete/**',
         '.next/**',
         'out/**',

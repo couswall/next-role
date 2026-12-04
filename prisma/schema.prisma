@@ -1,0 +1,226 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  runtime  = "nodejs"
+}
+
+datasource db {
+  provider     = "postgresql"
+  relationMode = "foreignKeys"
+}
+
+enum ApplicationStatus {
+  WISHLIST
+  APPLIED
+  SCREENING
+  INTERVIEW
+  TECHNICAL_INTERVIEW
+  FINAL_INTERVIEW
+  OFFER
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+
+enum WorkArrangement {
+  ONSITE
+  HYBRID
+  REMOTE
+}
+
+enum EmploymentType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  TEMPORARY
+  INTERNSHIP
+}
+
+enum InterviewType {
+  HR_SCREENING
+  TECHNICAL
+  BEHAVIOURAL
+  SYSTEM_DESIGN
+  FINAL
+  OTHER
+}
+
+enum InterviewOutcome {
+  PASSED
+  FAILED
+  CANCELLED
+}
+
+enum ActivityType {
+  APPLICATION_CREATED
+  STATUS_CHANGED
+  INTERVIEW_SCHEDULED
+  NOTE_ADDED
+  DOCUMENT_ATTACHED
+  CONTACT_LINKED
+}
+
+enum SalaryPeriod {
+  HOURLY
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+model User {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false)
+  image         String?
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  companies    Company[]
+  applications JobApplication[]
+  contacts     Contact[]
+}
+
+model Company {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String   @db.Uuid
+  name        String
+  website     String?
+  logoUrl     String?
+  description String?
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  user         User             @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  applications JobApplication[]
+  contacts     Contact[]
+
+  @@unique([id, userId])
+  @@index([userId, name])
+}
+
+model JobApplication {
+  id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId          String            @db.Uuid
+  companyId       String            @db.Uuid
+  jobTitle        String
+  description     String?
+  jobUrl          String?
+  location        String?
+  workArrangement WorkArrangement?
+  employmentType  EmploymentType?
+  salaryMin       Decimal?          @db.Decimal(19, 4)
+  salaryMax       Decimal?          @db.Decimal(19, 4)
+  currency        String?           @db.VarChar(3)
+  salaryPeriod    SalaryPeriod?
+  appliedAt       DateTime?         @db.Timestamptz(3)
+  status          ApplicationStatus @default(WISHLIST)
+  archivedAt      DateTime?         @db.Timestamptz(3)
+  createdAt       DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime          @default(now()) @updatedAt @db.Timestamptz(3)
+
+  user       User                 @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  company    Company              @relation(fields: [companyId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  interviews Interview[]
+  notes      Note[]
+  activities Activity[]
+  documents  Document[]
+  contacts   ApplicationContact[]
+
+  @@unique([id, userId])
+  @@index([userId, updatedAt(sort: Desc), id])
+  @@index([userId, status, updatedAt(sort: Desc), id])
+  @@index([userId, companyId])
+}
+
+model Contact {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String   @db.Uuid
+  companyId   String?  @db.Uuid
+  name        String
+  email       String?
+  position    String?
+  linkedInUrl String?
+  notes       String?
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  user         User                 @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  company      Company?             @relation(fields: [companyId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  applications ApplicationContact[]
+
+  @@unique([id, userId])
+  @@index([userId, name])
+  @@index([userId, companyId])
+}
+
+model Interview {
+  id            String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  applicationId String            @db.Uuid
+  title         String
+  type          InterviewType
+  scheduledAt   DateTime          @db.Timestamptz(3)
+  endsAt        DateTime?         @db.Timestamptz(3)
+  meetingUrl    String?
+  notes         String?
+  outcome       InterviewOutcome?
+  createdAt     DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime          @default(now()) @updatedAt @db.Timestamptz(3)
+
+  application JobApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@index([applicationId, scheduledAt])
+}
+
+model Note {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  applicationId String   @db.Uuid
+  content       String
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  application JobApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@index([applicationId, createdAt(sort: Desc)])
+}
+
+model Activity {
+  id            String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  applicationId String       @db.Uuid
+  type          ActivityType
+  description   String
+  metadata      Json?        @db.JsonB
+  createdAt     DateTime     @default(now()) @db.Timestamptz(3)
+
+  application JobApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@index([applicationId, createdAt(sort: Desc)])
+}
+
+model Document {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  applicationId String   @db.Uuid
+  fileName      String
+  storageKey    String   @unique
+  mimeType      String
+  size          BigInt   @db.BigInt
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+
+  application JobApplication @relation(fields: [applicationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([applicationId, createdAt(sort: Desc)])
+}
+
+model ApplicationContact {
+  applicationId String   @db.Uuid
+  contactId     String   @db.Uuid
+  userId        String   @db.Uuid
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+
+  application JobApplication @relation(fields: [applicationId, userId], references: [id, userId], onDelete: Cascade, onUpdate: Restrict)
+  contact     Contact        @relation(fields: [contactId, userId], references: [id, userId], onDelete: Cascade, onUpdate: Restrict)
+
+  @@id([applicationId, contactId])
+  @@index([contactId])
+}
